@@ -1,0 +1,135 @@
+import json
+import sys
+
+
+def analyser_labyrinthe(chemin):
+    # Lecture du fichier JSON
+    try:
+        with open(chemin, "r", encoding="utf-8") as fichier:
+            laby = json.load(fichier)
+    except FileNotFoundError:
+        print("Erreur : fichier introuvable.")
+        return
+    except json.JSONDecodeError:
+        print("Erreur : fichier JSON invalide.")
+        return
+
+    # Vérification du format
+    if laby.get("format") != "FN":
+        print("Erreur : le format doit être FN.")
+        return
+
+    largeur = laby.get("largeur")
+    hauteur = laby.get("hauteur")
+    depart = laby.get("depart")
+    arrivee = laby.get("arrivee")
+    matrice = laby.get("labyrinthe")
+    solution = laby.get("solution", [])
+
+    # Vérification des dimensions
+    if not isinstance(largeur, int) or not isinstance(hauteur, int):
+        print("Erreur : dimensions invalides.")
+        return
+
+    if largeur <= 0 or hauteur <= 0:
+        print("Erreur : dimensions positives attendues.")
+        return
+
+    n = largeur * hauteur
+
+    if not isinstance(matrice, list) or len(matrice) != n:
+        print("Erreur : nombre de lignes incorrect.")
+        return
+
+    for ligne in matrice:
+        if not isinstance(ligne, list) or len(ligne) != n:
+            print("Erreur : nombre de colonnes incorrect.")
+            return
+
+    # Vérification de la matrice d'adjacence
+    for i in range(n):
+        for j in range(n):
+            if matrice[i][j] not in (0, 1):
+                print("Erreur : valeur incorrecte dans la matrice.")
+                return
+
+            if matrice[i][j] != matrice[j][i]:
+                print("Erreur : matrice non symétrique.")
+                return
+
+            if i == j and matrice[i][j] != 0:
+                print("Erreur : boucle interdite.")
+                return
+
+    # Vérification des passages entre cellules voisines
+    for i in range(n):
+        for j in range(n):
+            if matrice[i][j] == 1:
+                li, ci = divmod(i, largeur)
+                lj, cj = divmod(j, largeur)
+
+                if abs(li - lj) + abs(ci - cj) != 1:
+                    print("Erreur : passage entre cellules non voisines.")
+                    return
+
+    # Vérification du départ et de l'arrivée
+    for nom, valeur in [("départ", depart), ("arrivée", arrivee)]:
+        if valeur is not None:
+            if not isinstance(valeur, int) or not 0 <= valeur < n:
+                print(f"Erreur : cellule de {nom} invalide.")
+                return
+
+    # Comptage des passages ouverts
+    passages = sum(sum(ligne) for ligne in matrice) // 2
+
+    # Affichage des caractéristiques
+    print("Format :", laby["format"])
+    print("Largeur :", largeur)
+    print("Hauteur :", hauteur)
+    print("Nombre de cellules :", n)
+    print("Départ :", depart)
+    print("Arrivée :", arrivee)
+    print("Nombre de passages ouverts :", passages)
+
+    # Vérification de la solution
+    if not solution:
+        print("Aucune solution fournie.")
+        return
+
+    if depart is None or arrivee is None:
+        print("Impossible de vérifier la solution : départ ou arrivée indéterminé.")
+        return
+
+    valide = (
+        isinstance(solution, list)
+        and len(solution) > 0
+        and solution[0] == depart
+        and solution[-1] == arrivee
+    )
+
+    if valide:
+        for cellule in solution:
+            if not isinstance(cellule, int) or not 0 <= cellule < n:
+                valide = False
+                break
+
+        if valide:
+            for i in range(len(solution) - 1):
+                a = solution[i]
+                b = solution[i + 1]
+
+                if matrice[a][b] != 1:
+                    valide = False
+                    break
+
+    if valide:
+        print("Solution : valide.")
+    else:
+        print("Solution : invalide.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("Utilisation : python exercice1.py fichier.json")
+    else:
+        analyser_labyrinthe(sys.argv[1])
